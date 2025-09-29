@@ -1,61 +1,30 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './entities/user.entity';
-import { AuthResponse, LoginInput, RegisterInput } from 'proto/auth';
-import { RpcException } from '@nestjs/microservices';
-import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
-import { JwtService } from '@nestjs/jwt';
-
+import {
+  AuthResponse,
+  GetUserInfoInput,
+  GetUserInfoResponse,
+  LoginInput,
+  RefreshTokenInput,
+  RegisterInput,
+} from 'jwat-protobuf/auth';
+import { AuthRepository } from './auth.repository';
 @Injectable()
 export class AuthService {
-  constructor(
-    @InjectRepository(User) private userRepository: Repository<User>,
-    private jwtService: JwtService,
-  ) {}
+  constructor(private authRepository: AuthRepository) {}
 
   async register(input: RegisterInput): Promise<AuthResponse> {
-    const existingUser = await this.userRepository.findOne({
-      where: { username: input.username },
-    });
-    if (existingUser) {
-      throw new RpcException({
-        code: 6,
-        message: 'Username already exists',
-      });
-    }
-
-    const hashed = await bcrypt.hash(input.password, 10);
-    const user = this.userRepository.create({
-      username: input.username,
-      password: hashed,
-      fullName: input.fullName,
-    });
-
-    await this.userRepository.save(user);
-
-    const token = this.jwtService.sign({ sub: user.id });
-    return { userId: user.id, token };
+    return await this.authRepository.register(input);
   }
 
   async login(input: LoginInput): Promise<AuthResponse> {
-    const user = await this.userRepository.findOne({
-      where: { username: input.username },
-    });
+    return await this.authRepository.login(input);
+  }
 
-    if (!user) {
-      throw new RpcException('Invalid credentials');
-    }
+  async refreshToken(input: RefreshTokenInput): Promise<AuthResponse> {
+    return await this.authRepository.refreshToken(input);
+  }
 
-    const match = await bcrypt.compare(input.password, user.password);
-    if (!match) {
-      throw new RpcException({
-        code: 16,
-        message: 'Invalid credentials',
-      });
-    }
-
-    const token = this.jwtService.sign({ sub: user.id });
-    return { userId: user.id, token };
+  async getUserInfo(input: GetUserInfoInput): Promise<GetUserInfoResponse> {
+    return await this.authRepository.getUserInfo(input);
   }
 }

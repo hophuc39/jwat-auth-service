@@ -11,6 +11,9 @@ export class User {
   @Column()
   password: string;
 
-  @Column()
+  @Column({ name: 'full_name' })
   fullName: string;
+
+  @Column('uuid', { name: 'role_ids', array: true, nullable: true })
+  roleIds: string[];
 }

@@ -1,8 +1,12 @@
 import { Controller } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { GrpcMethod } from '@nestjs/microservices';
-import { LoginInput, RegisterInput } from 'proto/auth';
-import { log } from 'console';
+import {
+  GetUserInfoInput,
+  LoginInput,
+  RefreshTokenInput,
+  RegisterInput,
+} from 'jwat-protobuf/auth';
 
 @Controller()
 export class AuthController {
@@ -16,5 +20,15 @@ export class AuthController {
   @GrpcMethod('AuthService', 'Register')
   async register(data: RegisterInput) {
     return await this.authService.register(data);
+  }
+
+  @GrpcMethod('AuthService', 'RefreshToken')
+  async refreshToken(data: RefreshTokenInput) {
+    return await this.authService.refreshToken(data);
+  }
+
+  @GrpcMethod('AuthService', 'GetUserInfo')
+  async getUserInfo(data: GetUserInfoInput) {
+    return await this.authService.getUserInfo(data);
   }
 }
